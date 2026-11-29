@@ -18,11 +18,22 @@ atau pengelolaan bisnis stokis secara menyeluruh.
 
 ## 3. Pengguna
 
-### Pengguna dengan Role
+### Role dan Hak Akses
 
-Website mendukung beberapa role. Setiap akun dapat memiliki satu atau beberapa
-role, dan akses ke fitur ditentukan berdasarkan role yang dimiliki. Nama role
-beserta rincian hak aksesnya akan ditetapkan saat aturan akses aplikasi dirancang.
+Versi awal menggunakan tiga role berikut:
+
+| Fitur | Admin | Staff | Review |
+|---|---|---|---|
+| Barang | Lihat, tambah, ubah, hapus | Lihat, tambah, ubah, hapus | Lihat saja |
+| Gudang | Lihat, tambah, ubah, hapus/nonaktifkan | Tidak dapat mengakses | Lihat saja |
+| Saldo awal dan batas minimum | Kelola | Tidak dapat mengakses | Lihat saja |
+| Stok masuk dan pengiriman/stok keluar | Lihat, tambah, ubah, hapus/batalkan | Tidak dapat mengakses | Lihat saja |
+| Dashboard, grafik, dan riwayat | Lihat | Tidak dapat mengakses | Lihat saja |
+| Akun dan penetapan role | Kelola akun dan role | Tidak dapat mengakses | Tidak dapat mengakses |
+
+Setiap akun dapat memiliki satu atau beberapa role. Jika akun memiliki lebih dari
+satu role, akses gabungannya mengikuti hak akses role-role tersebut. Role `Review`
+tidak dapat mengubah data.
 
 ## 4. Ruang Lingkup Fitur
 
@@ -31,6 +42,8 @@ beserta rincian hak aksesnya akan ditetapkan saat aturan akses aplikasi dirancan
 - Pengguna masuk menggunakan akun yang telah disediakan.
 - Halaman dan data pengelolaan gudang hanya dapat diakses setelah pengguna masuk
   dan memiliki role yang sesuai.
+- Sistem memeriksa hak akses di backend, bukan hanya menyembunyikan tombol pada
+  antarmuka.
 
 ### 4.2 Data Barang
 
@@ -39,25 +52,29 @@ beserta rincian hak aksesnya akan ditetapkan saat aturan akses aplikasi dirancan
   - nama barang;
   - satuan, misalnya pcs, box, atau kg;
   - keterangan (opsional).
-- Pengguna dapat melihat, mencari, mengubah, dan menghapus data barang.
-- Barang yang sudah memiliki riwayat transaksi sebaiknya tidak dihapus permanen;
-  data barang dapat dinonaktifkan agar riwayat tetap utuh.
+- Admin dan Staff dapat melihat, mencari, menambahkan, mengubah, dan menghapus
+  data barang.
+- Review hanya dapat melihat data barang.
+- Barang yang sudah memiliki saldo atau riwayat tidak dihapus permanen; barang
+  dinonaktifkan agar riwayat tetap utuh.
 
 ### 4.3 Data Gudang
 
-- Admin dapat menambahkan lebih dari satu gudang, melihat daftar gudang, dan
-  mengubah informasi gudang.
+- Admin dapat menambahkan lebih dari satu gudang, melihat daftar gudang,
+  mengubah informasi, dan menghapus gudang.
+- Review dapat melihat data gudang. Staff tidak dapat mengakses pengelolaan gudang.
 - Informasi gudang mencakup nama, kode unik, kapasitas yang diinput admin, dan
   satuan kapasitas. Lokasi atau keterangan dapat diisi secara opsional.
 - Kapasitas disimpan dan ditampilkan sebagai informasi untuk setiap gudang.
   Aturan perhitungan pemakaian kapasitas atau penolakan transaksi berdasarkan
   kapasitas belum termasuk versi awal.
-- Gudang yang memiliki riwayat stok tidak dihapus permanen; admin dapat
-  menonaktifkannya agar riwayat tetap tersimpan.
+- Gudang yang belum memiliki saldo atau riwayat dapat dihapus. Gudang yang sudah
+  memiliki saldo atau riwayat dinonaktifkan agar data historis tetap tersimpan.
 
 ### 4.4 Stok Masuk dan Keluar
 
-- Pengguna memilih gudang dan barang saat mencatat stok masuk atau stok keluar.
+- Admin memilih gudang dan barang saat mencatat stok masuk atau pengiriman/stok
+  keluar. Staff tidak dapat membuat atau mengubah transaksi stok.
 - Setiap catatan menyimpan jenis transaksi, barang, jumlah, tanggal, dan
   keterangan (opsional), serta gudang terkait.
 - Stok barang dicatat secara terpisah untuk setiap gudang. Barang yang sama dapat
@@ -70,21 +87,27 @@ beserta rincian hak aksesnya akan ditetapkan saat aturan akses aplikasi dirancan
 - Admin dapat menentukan stok awal per barang dan per gudang; stok awal dicatat
   sebagai saldo awal.
 - Batas minimum stok (opsional) dicatat per barang pada setiap gudang.
+- Admin dapat mengubah atau menghapus transaksi yang sudah tersimpan. Perubahan
+  saldo dan riwayat audit harus disimpan secara konsisten; penghapusan transaksi
+  dilakukan dengan pembatalan tercatat, bukan menghapus jejaknya. Jika
+  pembatalan membuat saldo negatif, sistem menolaknya.
 
 ### 4.5 Ringkasan, Grafik, dan Riwayat
 
-- Halaman utama menampilkan jumlah gudang aktif, jumlah jenis barang, ringkasan
-  stok per barang, dan jumlah barang yang berada pada atau di bawah batas minimum.
-- Pengguna dapat melihat ringkasan seluruh gudang atau memilih satu gudang.
-- Pengguna dapat melihat grafik jumlah stok masuk dan keluar berdasarkan
+- Admin dan Review dapat membuka ringkasan yang menampilkan jumlah gudang aktif,
+  jumlah jenis barang, ringkasan stok per barang, dan jumlah barang yang berada
+  pada atau di bawah batas minimum.
+- Staff tidak dapat membuka dashboard, grafik, atau riwayat transaksi.
+- Admin dan Review dapat melihat ringkasan seluruh gudang atau memilih satu gudang.
+- Admin dan Review dapat melihat grafik jumlah stok masuk dan keluar berdasarkan
   transaksi dan periode waktu.
 - Grafik dapat difilter berdasarkan gudang dan periode waktu. Jumlah barang
   ditampilkan per barang agar satuan yang berbeda tidak dijumlahkan menjadi satu.
-- Pengguna dapat melihat daftar barang beserta stok terkini pada gudang yang
-  dipilih.
-- Pengguna dapat melihat riwayat stok masuk dan keluar, diurutkan dari yang
-  terbaru, serta memfilter riwayat berdasarkan gudang dan jenis transaksi.
-- Pengguna dapat mencari barang berdasarkan kode atau nama.
+- Admin dan Review dapat melihat daftar barang beserta stok terkini pada gudang
+  yang dipilih.
+- Admin dan Review dapat melihat riwayat stok masuk dan keluar, diurutkan dari
+  yang terbaru, serta memfilter riwayat berdasarkan gudang dan jenis transaksi.
+- Pengguna yang memiliki akses dapat mencari barang berdasarkan kode atau nama.
 
 ### 4.6 Peringatan Stok Minimum
 
@@ -101,6 +124,8 @@ beserta rincian hak aksesnya akan ditetapkan saat aturan akses aplikasi dirancan
 - Sistem menampilkan pesan yang jelas jika input tidak valid atau transaksi
   gagal disimpan.
 - Akses pengelolaan data harus memerlukan autentikasi dan mengikuti role pengguna.
+- Perubahan atau pembatalan transaksi harus tercatat beserta pengguna dan waktu
+  perubahannya.
 
 ## 6. Di Luar Ruang Lingkup Versi Awal
 
@@ -113,13 +138,18 @@ Fitur berikut tidak diperlukan untuk versi sederhana ini:
 - barcode, pemindaian, dan pencetakan label;
 - pelacakan nomor lot, tanggal kedaluwarsa, atau nomor seri;
 - akuntansi, laporan keuangan, dan perhitungan harga pokok;
-- persetujuan berjenjang, pembagian hak akses, dan otomatisasi pengadaan.
+- persetujuan berjenjang, pengaturan izin per tindakan yang dapat dikonfigurasi,
+  dan otomatisasi pengadaan.
 
 ## 7. Kriteria Penerimaan
 
 - Petugas dapat masuk dan membuka halaman pengelolaan gudang.
 - Petugas dapat menambahkan barang dan melihat stoknya pada daftar barang.
 - Admin dapat menambahkan dua atau lebih gudang dan mengisi kapasitas masing-masing.
+- Admin dapat mengelola transaksi stok masuk dan keluar; perubahan transaksi
+  memperbarui saldo dan meninggalkan jejak audit.
+- Staff hanya dapat melakukan CRUD pada data barang, sedangkan Review hanya dapat
+  melihat data.
 - Stok barang yang sama pada gudang berbeda tercatat dan ditampilkan secara
   terpisah.
 - Pencatatan stok masuk menambah stok barang sesuai jumlah transaksi.

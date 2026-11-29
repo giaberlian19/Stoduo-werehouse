@@ -17,12 +17,31 @@ lain di bawah ini belum dianggap sudah diimplementasikan.
   Authorization: Bearer <access_token>
   ```
 
-- Endpoint yang mengubah data hanya dapat digunakan oleh pengguna dengan role
-  yang memiliki akses sesuai aturan aplikasi. Nama role dan matriks hak akses
-  ditentukan terpisah.
+- Hak akses endpoint mengikuti matriks role pada bagian berikutnya. Backend wajib
+  memeriksa role pada setiap request, bukan hanya menyembunyikan tombol di UI.
 - Tanggal dan waktu dikirim menggunakan format ISO 8601.
 - Daftar data menggunakan pagination dengan parameter `page` (mulai dari 1) dan
   `limit` (default 20, maksimum 100).
+
+## Role dan Hak Akses
+
+Versi awal menggunakan tiga role: `Admin`, `Staff`, dan `Review`. Satu pengguna
+dapat memiliki satu atau beberapa role; hak aksesnya merupakan gabungan dari
+role yang dimiliki.
+
+| Resource | Admin | Staff | Review |
+|---|---|---|---|
+| Barang | Lihat, tambah, ubah, hapus | Lihat, tambah, ubah, hapus | Lihat saja |
+| Gudang | Lihat, tambah, ubah, hapus/nonaktifkan | Tidak dapat mengakses | Lihat saja |
+| Saldo awal dan batas minimum | Kelola | Tidak dapat mengakses | Lihat saja |
+| Transaksi stok | Lihat, tambah, ubah, hapus/batalkan | Tidak dapat mengakses | Lihat saja |
+| Jejak audit transaksi | Lihat | Tidak dapat mengakses | Lihat saja |
+| Dashboard dan grafik | Lihat | Tidak dapat mengakses | Lihat saja |
+| Pengguna dan penetapan role | Kelola | Tidak dapat mengakses | Tidak dapat mengakses |
+
+Penghapusan barang/gudang yang masih memiliki referensi atau riwayat dilakukan
+dengan menonaktifkan data. Penghapusan transaksi selalu berupa pembatalan logis
+agar riwayat perubahan tetap tersedia.
 
 ## Format Response
 
@@ -80,14 +99,12 @@ ada rincian tambahan.
 | Method | Endpoint | Keterangan | Akses |
 |---|---|---|---|
 | POST | `/api/v1/auth/login` | Masuk dan memperoleh access token | Publik |
-| GET | `/api/v1/auth/me` | Melihat profil dan role pengguna aktif | Login |
-| GET | `/api/v1/users` | Melihat daftar akun | Role berwenang |
-| POST | `/api/v1/users` | Membuat akun dan menetapkan role | Role berwenang |
-| PATCH | `/api/v1/users/{userId}` | Mengubah nama atau status akun | Role berwenang |
-| GET | `/api/v1/roles` | Melihat daftar role aktif | Login |
-| POST | `/api/v1/roles` | Membuat role | Role berwenang |
-| PATCH | `/api/v1/roles/{roleId}` | Mengubah atau menonaktifkan role | Role berwenang |
-| PUT | `/api/v1/users/{userId}/roles` | Mengganti daftar role pengguna | Role berwenang |
+| GET | `/api/v1/auth/me` | Melihat profil dan role pengguna aktif | Semua role |
+| GET | `/api/v1/users` | Melihat daftar akun | Admin |
+| POST | `/api/v1/users` | Membuat akun dan menetapkan role | Admin |
+| PATCH | `/api/v1/users/{userId}` | Mengubah nama atau status akun | Admin |
+| GET | `/api/v1/roles` | Melihat tiga role yang tersedia | Admin |
+| PUT | `/api/v1/users/{userId}/roles` | Mengganti daftar role pengguna | Admin |
 
 #### Login
 
@@ -132,17 +149,18 @@ Response `200`:
 }
 ```
 
-Pengguna dapat memiliki satu atau beberapa role. Penetapan role yang tidak
-tersedia atau tidak aktif ditolak.
+Pengguna dapat memiliki satu atau beberapa role. Hanya role `Admin`, `Staff`, dan
+`Review` yang tersedia pada versi awal; penetapan role lain ditolak.
 
 ### Gudang
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/api/v1/warehouses` | Daftar gudang; mendukung `search`, `isActive`, `page`, `limit` |
-| POST | `/api/v1/warehouses` | Membuat gudang |
-| GET | `/api/v1/warehouses/{warehouseId}` | Detail gudang |
-| PATCH | `/api/v1/warehouses/{warehouseId}` | Mengubah data atau status gudang |
+| GET | `/api/v1/warehouses` | Daftar gudang; Admin dan Review |
+| POST | `/api/v1/warehouses` | Membuat gudang; Admin |
+| GET | `/api/v1/warehouses/{warehouseId}` | Detail gudang; Admin dan Review |
+| PATCH | `/api/v1/warehouses/{warehouseId}` | Mengubah data; Admin |
+| DELETE | `/api/v1/warehouses/{warehouseId}` | Menghapus atau menonaktifkan gudang; Admin |
 
 Request `POST /api/v1/warehouses`:
 
@@ -163,14 +181,19 @@ informasi dan tidak digunakan untuk menghitung pemakaian atau menolak transaksi.
 Gudang yang memiliki riwayat dinonaktifkan dengan mengubah `isActive` menjadi
 `false`, bukan dihapus permanen.
 
+Permintaan `DELETE` menghapus permanen hanya jika gudang belum memiliki saldo
+atau riwayat. Jika masih direferensikan, endpoint menonaktifkan gudang agar
+riwayat stok tetap utuh.
+
 ### Barang
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/api/v1/products` | Daftar barang; mendukung `search`, `isActive`, `page`, `limit` |
-| POST | `/api/v1/products` | Membuat barang |
-| GET | `/api/v1/products/{productId}` | Detail barang |
-| PATCH | `/api/v1/products/{productId}` | Mengubah data atau status barang |
+| GET | `/api/v1/products` | Daftar barang; Admin, Staff, dan Review |
+| POST | `/api/v1/products` | Membuat barang; Admin dan Staff |
+| GET | `/api/v1/products/{productId}` | Detail barang; Admin, Staff, dan Review |
+| PATCH | `/api/v1/products/{productId}` | Mengubah data; Admin dan Staff |
+| DELETE | `/api/v1/products/{productId}` | Menghapus atau menonaktifkan barang; Admin dan Staff |
 
 Request `POST /api/v1/products`:
 
@@ -183,16 +206,19 @@ Request `POST /api/v1/products`:
 }
 ```
 
-Kode barang harus unik. Barang yang telah memiliki riwayat transaksi
+Kode barang harus unik. Barang yang sudah memiliki saldo atau riwayat transaksi
 dinonaktifkan dengan `isActive: false`, bukan dihapus permanen.
+
+`DELETE` hanya menghapus permanen barang yang belum dipakai pada saldo atau
+transaksi. Jika masih memiliki referensi, barang dinonaktifkan.
 
 ### Stok per Gudang
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/api/v1/warehouses/{warehouseId}/stocks` | Daftar saldo stok di gudang; mendukung `search`, `page`, `limit` |
-| POST | `/api/v1/warehouses/{warehouseId}/stocks` | Menambahkan barang ke gudang dan menetapkan saldo awal |
-| PATCH | `/api/v1/warehouses/{warehouseId}/stocks/{productId}` | Mengubah batas minimum stok |
+| GET | `/api/v1/warehouses/{warehouseId}/stocks` | Daftar saldo stok; Admin dan Review |
+| POST | `/api/v1/warehouses/{warehouseId}/stocks` | Menetapkan saldo awal; Admin |
+| PATCH | `/api/v1/warehouses/{warehouseId}/stocks/{productId}` | Mengubah batas minimum; Admin |
 
 Request `POST /api/v1/warehouses/{warehouseId}/stocks`:
 
@@ -213,9 +239,12 @@ mengubah jumlah secara langsung.
 
 | Method | Endpoint | Keterangan |
 |---|---|---|
-| GET | `/api/v1/stock-transactions` | Riwayat transaksi |
-| POST | `/api/v1/stock-transactions` | Mencatat stok masuk atau keluar |
-| GET | `/api/v1/stock-transactions/{transactionId}` | Detail transaksi |
+| GET | `/api/v1/stock-transactions` | Riwayat transaksi; Admin dan Review |
+| POST | `/api/v1/stock-transactions` | Mencatat stok masuk atau keluar; Admin |
+| GET | `/api/v1/stock-transactions/{transactionId}` | Detail transaksi; Admin dan Review |
+| PATCH | `/api/v1/stock-transactions/{transactionId}` | Mengubah transaksi; Admin |
+| DELETE | `/api/v1/stock-transactions/{transactionId}` | Membatalkan transaksi; Admin |
+| GET | `/api/v1/stock-transactions/{transactionId}/audit-trail` | Melihat jejak perubahan; Admin dan Review |
 
 Parameter filter `GET /api/v1/stock-transactions`:
 
@@ -226,6 +255,7 @@ Parameter filter `GET /api/v1/stock-transactions`:
 | `type` | `IN` atau `OUT` |
 | `from` | Tanggal mulai, inklusif |
 | `to` | Tanggal akhir, inklusif |
+| `includeVoided` | Sertakan transaksi yang dibatalkan; default `true` untuk riwayat |
 | `page`, `limit` | Pagination |
 
 Request `POST /api/v1/stock-transactions`:
@@ -245,8 +275,33 @@ Request `POST /api/v1/stock-transactions`:
 transaksi `OUT`, jumlah tidak boleh melebihi saldo barang pada gudang tersebut.
 Identitas pengguna pencatat diambil dari access token, bukan dari body request.
 Pembuatan transaksi dan perubahan saldo harus berhasil atau gagal bersama-sama.
-Transaksi yang sudah tercatat tidak diedit atau dihapus melalui API versi awal;
-kesalahan perlu dikoreksi melalui transaksi baru.
+Pembuatan transaksi juga dicatat sebagai aksi `CREATE` pada jejak audit.
+
+`PATCH` menerima perubahan pada gudang, barang, jenis, jumlah, tanggal, atau
+keterangan. Backend membalik dampak transaksi lama, menerapkan nilai baru, dan
+mencatat nilai sebelum/sesudah di jejak audit dalam satu operasi database.
+Perubahan ditolak jika saldo akhir pada gudang mana pun akan menjadi negatif.
+
+Contoh body `PATCH` (semua field bersifat opsional):
+
+```json
+{
+  "warehouseId": 1,
+  "productId": 1,
+  "type": "OUT",
+  "quantity": 3,
+  "transactionDate": "2026-11-28T11:00:00+07:00",
+  "note": "Koreksi jumlah pengiriman"
+}
+```
+
+`DELETE` membatalkan transaksi secara logis, mengembalikan dampaknya pada saldo,
+dan mencatat siapa serta kapan pembatalan dilakukan. Transaksi tidak dihapus
+permanen. Jika pembalikan akan membuat saldo negatif, API menolak pembatalan
+dengan `409 Conflict`.
+
+Transaksi yang dibatalkan tetap tersedia pada riwayat dan jejak audit, tetapi
+tidak dihitung ke dalam ringkasan saldo maupun grafik.
 
 Response `201`:
 
@@ -258,6 +313,7 @@ Response `201`:
     "productId": 1,
     "type": "IN",
     "quantity": 10,
+    "status": "ACTIVE",
     "transactionDate": "2026-11-28T10:00:00+07:00",
     "note": "Barang diterima",
     "createdBy": {
@@ -265,6 +321,30 @@ Response `201`:
       "name": "Petugas Gudang"
     }
   }
+}
+```
+
+Response pembatalan memuat status `VOIDED` dan waktu pembatalan. Endpoint audit
+mengembalikan aksi, pengguna, waktu, serta snapshot sebelum/sesudah perubahan,
+contoh:
+
+```json
+{
+  "data": [
+    {
+      "action": "UPDATE",
+      "actorUserId": 1,
+      "changedAt": "2026-11-28T11:00:00+07:00",
+      "before": {
+        "type": "IN",
+        "quantity": 10
+      },
+      "after": {
+        "type": "OUT",
+        "quantity": 3
+      }
+    }
+  ]
 }
 ```
 
@@ -308,6 +388,7 @@ Contoh response grafik:
 
 Hasil grafik dikelompokkan per tanggal, gudang, dan barang. Jumlah dari barang
 dengan satuan berbeda tidak dijumlahkan menjadi satu nilai.
+Endpoint ringkasan dan grafik hanya dapat digunakan oleh Admin dan Review.
 
 ## Kode Status HTTP
 

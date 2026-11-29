@@ -7,17 +7,18 @@ backend.
 
 ## 1. Gambaran Singkat
 
-Desain ini menggunakan tujuh tabel utama:
+Desain ini menggunakan delapan tabel utama:
 
 | Tabel | Fungsi |
 |---|---|
 | `users` | Menyimpan akun pengguna |
-| `roles` | Menyimpan jenis role |
+| `roles` | Menyimpan tiga jenis role |
 | `user_roles` | Menghubungkan pengguna dengan satu atau beberapa role |
 | `warehouses` | Menyimpan data dan kapasitas gudang |
 | `products` | Menyimpan informasi umum barang |
 | `warehouse_stocks` | Menyimpan saldo barang pada masing-masing gudang |
 | `stock_transactions` | Mencatat stok masuk dan stok keluar |
+| `stock_transaction_audits` | Menyimpan perubahan dan pembatalan transaksi |
 
 Inti desain stok:
 
@@ -33,9 +34,11 @@ erDiagram
     USERS ||--o{ USER_ROLES : has
     ROLES ||--o{ USER_ROLES : assigned_to
     USERS ||--o{ STOCK_TRANSACTIONS : records
+    USERS ||--o{ STOCK_TRANSACTION_AUDITS : changes
     WAREHOUSES ||--o{ WAREHOUSE_STOCKS : stores
     PRODUCTS ||--o{ WAREHOUSE_STOCKS : stocked_in
     WAREHOUSE_STOCKS ||--o{ STOCK_TRANSACTIONS : changes
+    STOCK_TRANSACTIONS ||--o{ STOCK_TRANSACTION_AUDITS : audited_by
 
     USERS {
         bigint id PK
@@ -96,10 +99,23 @@ erDiagram
         bigint id PK
         bigint warehouse_stock_id FK
         bigint user_id FK
+        bigint voided_by_user_id FK
         varchar transaction_type
         numeric quantity
         timestamptz transaction_date
         text note
+        timestamptz voided_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    STOCK_TRANSACTION_AUDITS {
+        bigint id PK
+        bigint stock_transaction_id FK
+        bigint actor_user_id FK
+        varchar action
+        jsonb before_data
+        jsonb after_data
         timestamptz created_at
     }
 ```
@@ -137,8 +153,9 @@ pencatat di riwayat tetap tersedia.
 | `created_at` | `TIMESTAMPTZ` | Ya | Waktu role dibuat |
 | `updated_at` | `TIMESTAMPTZ` | Ya | Waktu role terakhir diubah |
 
-Daftar role dapat berkembang. Rincian halaman atau tindakan yang boleh dilakukan
-setiap role ditentukan pada aturan akses aplikasi.
+Versi awal menggunakan tiga role: `Admin`, `Staff`, dan `Review`. Hak aksesnya
+diterapkan oleh backend sesuai matriks pada dokumen kebutuhan. Pengguna dengan
+lebih dari satu role memperoleh gabungan hak akses role-role tersebut.
 
 ### `user_roles` — penetapan role kepada pengguna
 
@@ -204,16 +221,35 @@ peringatan stok minimum.
 |---|---|---:|---|
 | `id` | `BIGINT` | Ya | Primary key |
 | `warehouse_stock_id` | `BIGINT` | Ya | FK ke `warehouse_stocks.id` |
-| `user_id` | `BIGINT` | Ya | FK ke `users.id`; pengguna pencatat |
+| `user_id` | `BIGINT` | Ya | FK ke `users.id`; pembuat transaksi |
 | `transaction_type` | `VARCHAR(3)` | Ya | Hanya `IN` atau `OUT` |
 | `quantity` | `NUMERIC(14,3)` | Ya | Jumlah perubahan, harus lebih dari `0` |
 | `transaction_date` | `TIMESTAMPTZ` | Ya | Waktu transaksi barang |
 | `note` | `TEXT` | Tidak | Keterangan transaksi |
-| `created_at` | `TIMESTAMPTZ` | Ya | Waktu transaksi disimpan |
+| `voided_at` | `TIMESTAMPTZ` | Tidak | Waktu transaksi dibatalkan; `NULL` berarti aktif |
+| `voided_by_user_id` | `BIGINT` | Tidak | FK ke `users.id`; Admin yang membatalkan |
+| `created_at` | `TIMESTAMPTZ` | Ya | Waktu transaksi dibuat |
+| `updated_at` | `TIMESTAMPTZ` | Ya | Waktu transaksi terakhir diubah |
 
 Setiap transaksi mengarah ke satu saldo barang-gudang. Barang dan gudang dapat
 ditemukan melalui relasi tersebut, sehingga transaksi tidak menyimpan ID barang
-dan ID gudang secara terpisah.
+dan ID gudang secara terpisah. Transaksi yang dihapus oleh Admin tidak dihapus
+fisik; transaksi ditandai batal agar riwayat dan jejak audit tetap tersedia.
+
+### `stock_transaction_audits` — jejak perubahan transaksi
+
+| Kolom | Tipe | Wajib? | Keterangan |
+|---|---|---:|---|
+| `id` | `BIGINT` | Ya | Primary key |
+| `stock_transaction_id` | `BIGINT` | Ya | FK ke `stock_transactions.id` |
+| `actor_user_id` | `BIGINT` | Ya | FK ke `users.id`; pengguna yang melakukan perubahan |
+| `action` | `VARCHAR(10)` | Ya | `CREATE`, `UPDATE`, atau `VOID` |
+| `before_data` | `JSONB` | Tidak | Nilai sebelum perubahan; kosong untuk `CREATE` |
+| `after_data` | `JSONB` | Tidak | Nilai setelah perubahan; kosong saat `VOID` |
+| `created_at` | `TIMESTAMPTZ` | Ya | Waktu aksi dicatat |
+
+Setiap pembuatan, perubahan, atau pembatalan transaksi menghasilkan satu baris
+audit yang menyimpan data sebelum dan/atau sesudah aksi.
 
 ## 4. Hubungan Antar Tabel
 
@@ -222,6 +258,8 @@ dan ID gudang secara terpisah.
 - Satu baris `warehouse_stocks` dapat memiliki banyak
   `stock_transactions`.
 - Satu pengguna dapat mencatat banyak `stock_transactions`.
+- Satu transaksi stok dapat memiliki banyak catatan audit.
+- Satu pengguna dapat melakukan banyak perubahan yang tercatat di tabel audit.
 
 ## 5. Aturan Penting
 
@@ -229,12 +267,14 @@ dan ID gudang secara terpisah.
 2. Saldo stok, batas minimum, dan kapasitas tidak boleh negatif.
 3. Jumlah transaksi harus lebih besar dari nol.
 4. Stok keluar tidak boleh melebihi saldo pada gudang yang dipilih.
-5. Barang atau gudang yang memiliki riwayat dinonaktifkan, bukan dihapus
-   permanen.
+5. Barang atau gudang tanpa referensi dapat dihapus. Jika sudah memiliki saldo
+   atau riwayat, barang/gudang dinonaktifkan, bukan dihapus permanen.
 6. Saldo awal disimpan di `warehouse_stocks.quantity` dan tidak menjadi
    transaksi masuk tersendiri pada versi awal.
 7. Kapasitas gudang tidak digunakan untuk menghitung pemakaian atau membatasi
    transaksi.
+8. Perubahan dan penghapusan transaksi hanya dapat dilakukan Admin dan selalu
+   dicatat di `stock_transaction_audits`. Penghapusan berarti pembatalan logis.
 
 ## 6. Cara Menyimpan Transaksi Stok
 
@@ -250,25 +290,28 @@ Untuk stok keluar:
 saldo baru = saldo saat ini - jumlah keluar
 ```
 
-Pembuatan riwayat dan perubahan saldo harus dilakukan dalam satu transaksi
-database:
+Pembuatan, perubahan, atau pembatalan transaksi dan pembaruan saldo harus
+dilakukan dalam satu transaksi database:
 
 1. Mulai transaksi database.
 2. Kunci atau periksa baris saldo barang-gudang yang dipilih.
 3. Pastikan saldo cukup untuk transaksi keluar.
-4. Tambahkan baris `stock_transactions`.
-5. Perbarui `warehouse_stocks.quantity`.
-6. Commit. Jika salah satu langkah gagal, rollback seluruh perubahan.
+4. Untuk transaksi baru, catat transaksi. Untuk perubahan/pembatalan, balik
+   dampak transaksi lama terlebih dahulu.
+5. Validasi saldo akhir tidak negatif, lalu terapkan dampak transaksi baru jika
+   transaksi tidak dibatalkan.
+6. Tambahkan catatan audit dan perbarui saldo.
+7. Commit. Jika salah satu langkah gagal, rollback seluruh perubahan.
 
 Cara ini mencegah riwayat tersimpan tanpa perubahan saldo, atau saldo berubah
 tanpa riwayat.
 
 ## 7. Data Grafik
 
-Grafik tidak memerlukan tabel khusus. Data diambil dari
-`stock_transactions`, lalu dikelompokkan berdasarkan tanggal, gudang, barang,
-dan jenis transaksi. Jumlah barang dengan satuan berbeda tidak dijumlahkan
-menjadi satu angka.
+Grafik tidak memerlukan tabel khusus. Data diambil dari transaksi yang belum
+dibatalkan, lalu dikelompokkan berdasarkan tanggal, gudang, barang, dan jenis
+transaksi. Jumlah barang dengan satuan berbeda tidak dijumlahkan menjadi satu
+angka. Riwayat dan audit tetap dapat menampilkan transaksi yang dibatalkan.
 
 ## 8. Catatan Implementasi
 
@@ -279,7 +322,7 @@ menjadi satu angka.
 - Foreign key menjaga agar saldo tidak menunjuk ke barang atau gudang yang tidak
   ada.
 - Untuk menjaga riwayat, hindari penghapusan permanen terhadap pengguna, role,
-  barang, atau gudang yang sudah digunakan.
+  barang, gudang, dan transaksi yang sudah digunakan.
 - Tabel `permissions` belum diperlukan selama aturan akses role sederhana dan
   ditentukan aplikasi. Tambahkan model izin terpisah hanya jika izin perlu
   dikelola secara dinamis.

@@ -9,14 +9,25 @@ akuntansi, atau fitur stokis yang kompleks.
 
 ## Cakupan Versi Awal
 
-- Autentikasi pengguna dan dukungan beberapa role.
+- Autentikasi pengguna dengan tiga role: Admin, Staff, dan Review.
 - Pengelolaan data barang dan gudang.
 - Pencatatan saldo awal per barang dan per gudang.
 - Pencatatan transaksi stok masuk dan keluar.
+- Hak akses berbeda untuk mengelola, mengubah, dan melihat data sesuai role.
+- Audit untuk perubahan atau pembatalan transaksi stok oleh Admin.
 - Riwayat dan grafik transaksi dengan filter gudang serta periode.
 - Peringatan sederhana ketika stok mencapai batas minimum.
 - Kapasitas tiap gudang diinput admin, disimpan, dan ditampilkan. Kapasitas belum
   dihitung pemakaiannya dan tidak membatasi transaksi.
+
+## Ringkasan Hak Akses
+
+- **Admin:** mengelola barang, gudang, saldo, dan transaksi stok.
+- **Staff:** hanya melakukan CRUD pada data barang.
+- **Review:** hanya melihat data gudang, barang, saldo, transaksi, grafik, dan
+  jejak audit.
+
+Rincian dan batasan hak akses tercantum di [Requiments.md](./Requiments.md).
 
 ## Teknologi
 
@@ -40,8 +51,8 @@ stoduo-werehouse/
 
 Dokumen di folder ini menjelaskan rancangan produk dan API. Backend saat ini
 menyediakan endpoint dasar `GET /`, sedangkan frontend masih berupa halaman
-starter. Autentikasi, role, fitur gudang, transaksi, koneksi database, dan grafik
-belum seluruhnya diimplementasikan.
+starter. Autentikasi, role, audit transaksi, fitur gudang, transaksi, koneksi
+database, dan grafik belum seluruhnya diimplementasikan.
 
 Dokumentasi API menggambarkan kontrak endpoint yang direncanakan dan bukan
 jaminan bahwa endpoint tersebut sudah tersedia.

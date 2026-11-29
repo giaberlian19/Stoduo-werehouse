@@ -1,12 +1,17 @@
 # Proses Bisnis Stoduo Warehouse
 
-## Aktor
+## Aktor dan Hak Akses
 
-- **Pengguna:** masuk ke aplikasi dan menggunakan fitur sesuai role yang dimiliki.
-- **Admin:** mengelola akun/role, data barang, serta data gudang sesuai hak akses.
+- **Admin:** mengelola akun dan penetapan role, barang, gudang, saldo awal, batas
+  stok minimum, dan transaksi stok masuk/keluar. Admin dapat mengubah atau
+  membatalkan transaksi; seluruh perubahan harus meninggalkan jejak audit.
+- **Staff:** hanya dapat melihat, menambah, mengubah, dan menghapus data barang.
+  Staff tidak mengelola gudang atau saldo/transaksi stok.
+- **Review:** hanya dapat melihat barang, gudang, saldo, transaksi, dashboard,
+  grafik, serta jejak audit. Review tidak dapat mengubah data.
 
-Nama role dan pembagian hak akses yang spesifik akan ditentukan saat aturan akses
-aplikasi dirancang. Satu pengguna dapat memiliki satu atau beberapa role.
+Satu akun dapat memiliki satu atau beberapa role. Jika beberapa role diberikan,
+hak akses akun merupakan gabungan hak akses role-role tersebut.
 
 ## Alur Utama
 
@@ -34,46 +39,57 @@ flowchart TD
 
 ## Pengelolaan Barang dan Gudang
 
-1. Pengguna yang memiliki akses mencatat barang dengan kode unik, nama, satuan,
-   dan keterangan opsional.
-2. Admin membuat satu atau lebih gudang dengan kode, nama, dan kapasitas beserta
-   satuan yang diinput admin.
-3. Kapasitas disimpan dan ditampilkan sebagai informasi. Sistem versi awal tidak
+1. Admin atau Staff mencatat barang dengan kode unik, nama, satuan, dan keterangan
+   opsional. Review hanya melihat data barang.
+2. Admin membuat, mengubah, atau menghapus gudang dengan kode, nama, dan kapasitas
+   beserta satuan yang diinput admin. Review hanya melihat data gudang.
+3. Gudang tanpa saldo atau riwayat dapat dihapus. Gudang yang telah digunakan
+   dinonaktifkan agar riwayat tetap utuh.
+4. Kapasitas disimpan dan ditampilkan sebagai informasi. Sistem versi awal tidak
    menghitung pemakaian kapasitas dan tidak menolak transaksi berdasarkan nilai
    kapasitas.
-4. Barang dapat dimasukkan ke saldo gudang tertentu. Saldo awal dan batas minimum
-   stok dicatat untuk setiap pasangan barang-gudang.
-5. Gudang atau barang yang sudah memiliki riwayat dinonaktifkan, bukan dihapus
+5. Admin memasukkan barang ke saldo gudang tertentu dan menetapkan saldo awal
+   serta batas minimum untuk setiap pasangan barang-gudang.
+6. Barang yang telah memiliki saldo atau riwayat dinonaktifkan, bukan dihapus
    permanen.
 
 ## Pencatatan Stok Masuk dan Keluar
 
-1. Pengguna memilih gudang, barang, jenis transaksi, jumlah, tanggal, dan
+1. Admin memilih gudang, barang, jenis transaksi, jumlah, tanggal, dan
    keterangan opsional.
 2. Sistem memvalidasi bahwa gudang dan barang aktif serta jumlah lebih dari nol.
 3. Untuk stok keluar, sistem memeriksa saldo barang pada gudang yang dipilih.
    Transaksi ditolak jika jumlahnya melebihi saldo.
 4. Jika valid, sistem menyimpan transaksi dan memperbarui saldo terkait secara
    atomik: keduanya berhasil atau keduanya dibatalkan.
-5. Transaksi yang tersimpan muncul di riwayat dan menjadi sumber grafik
-   pergerakan stok.
-6. Transaksi versi awal tidak diedit atau dihapus. Kesalahan dicatat koreksinya
-   melalui transaksi baru.
+5. Jika Admin mengubah transaksi, sistem membalik dampak transaksi lama, lalu
+   menerapkan nilai baru ke saldo terkait dalam satu transaksi database.
+6. Jika Admin menghapus transaksi, sistem membatalkannya secara logis, membalik
+   dampaknya pada saldo, dan menyimpan alasan/perubahan di jejak audit.
+7. Perubahan atau pembatalan ditolak jika saldo akhir akan menjadi negatif.
+   Transaksi dan saldo tidak boleh mengalami perubahan setengah berhasil.
+8. Riwayat yang tersimpan menjadi sumber grafik. Transaksi yang dibatalkan tetap
+   dapat dilihat pada riwayat dan jejak audit, tetapi tidak dihitung pada grafik.
 
 ## Pemantauan
 
-- Dashboard dapat menampilkan ringkasan semua gudang atau gudang yang dipilih.
+- Admin dan Review dapat melihat ringkasan semua gudang atau gudang yang dipilih.
+- Staff hanya dapat melihat dan mengelola data barang, tanpa akses ke dashboard,
+  saldo gudang, atau riwayat transaksi.
 - Stok minimum dievaluasi pada setiap barang di masing-masing gudang.
 - Grafik menampilkan jumlah masuk dan keluar menurut periode, gudang, dan barang.
 - Jumlah barang dengan satuan berbeda tidak dijumlahkan menjadi satu angka.
-- Pengguna dapat memfilter riwayat berdasarkan gudang, barang, jenis, dan tanggal.
+- Admin dan Review dapat memfilter riwayat berdasarkan gudang, barang, jenis,
+  dan tanggal.
 
 ## Kondisi Gagal yang Ditangani
 
 - Akun tidak valid, nonaktif, atau tidak mempunyai role yang sesuai.
+- Pengguna mencoba mengakses tindakan di luar hak akses role-nya.
 - Kode barang, kode gudang, atau nama role sudah digunakan.
 - Gudang/barang tidak ditemukan atau sudah dinonaktifkan.
 - Jumlah transaksi nol atau negatif.
 - Saldo tidak cukup untuk transaksi keluar.
+- Perubahan/pembatalan transaksi akan membuat saldo menjadi negatif.
 - Penyimpanan transaksi atau saldo gagal; tidak boleh terjadi pembaruan setengah
   berhasil.

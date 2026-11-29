@@ -26,9 +26,12 @@ belum diimplementasikan.
 - Browser berkomunikasi dengan frontend web.
 - Frontend berkomunikasi dengan backend melalui HTTP dan JSON; browser tidak
   mengakses database secara langsung.
-- Backend memvalidasi identitas, role, referensi data, dan aturan stok sebelum
-  menyimpan perubahan.
-- Operasi stok masuk/keluar dan perubahan saldo dilakukan dalam transaksi
+- Backend memvalidasi identitas, role (Admin, Staff, atau Review), referensi data,
+  dan aturan stok sebelum menyimpan perubahan.
+- Admin mengelola gudang dan transaksi stok; Staff hanya mengelola data barang;
+  Review hanya membaca data.
+- Perubahan atau pembatalan transaksi stok oleh Admin menyimpan jejak audit.
+- Operasi stok masuk/keluar, perubahan saldo, dan audit dilakukan dalam transaksi
   database yang sama agar data tetap konsisten.
 - Grafik dibentuk dari data transaksi; tidak diperlukan tabel grafik terpisah.
 - Kapasitas gudang disimpan sebagai nilai dan satuan informatif, bukan sebagai
@@ -54,7 +57,11 @@ belum diimplementasikan.
 ## Prinsip Keamanan dan Konsistensi
 
 - Kata sandi disimpan sebagai hash dan tidak pernah dikirim kembali pada response.
-- Endpoint bisnis memerlukan autentikasi; akses ditentukan oleh role pengguna.
+- Endpoint bisnis memerlukan autentikasi dan menerapkan hak akses Admin, Staff,
+  atau Review di backend.
+- Pengguna Review hanya memiliki akses baca; Staff hanya dapat mengubah data
+  barang.
+- Perubahan dan pembatalan transaksi oleh Admin harus tercatat di audit.
 - Kegagalan validasi atau penyimpanan dikembalikan sebagai error yang jelas.
 - Kesalahan server tidak menampilkan rahasia atau detail internal database.
 - Mutasi stok dan pembuatan riwayat transaksi harus berhasil atau gagal bersama.
