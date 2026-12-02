@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: stoduo-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_DB: stoduo_warehouse
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - stoduo_data:/var/lib/postgresql/data
+
+volumes:
+  stoduo_data:
