@@ -1,4 +1,4 @@
-const Database_werehouse = require("../config/database_warehouse");
+const Database_werehouse = require("../config/database");
 
 // Mengambil seluruh data role
 const getAllRoles = async () => {

@@ -1,4 +1,4 @@
-const Database_werehouse = require("../config/database_warehouse");
+const Database_werehouse = require("../config/database");
 
 const getALLusers = async () => {
   const query = `
