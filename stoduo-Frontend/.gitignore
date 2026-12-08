@@ -39,3 +39,18 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+#ai agents
+/agents/*.json
+/.agents/
+/agents/
+/.amp/
+/.claude/
+/.codex/
+/.copilot/
+/.cursor/
+/.gemini/
+/.opencode/
+/.mcp.json
+/opencode.jsonc
+/AGENTS.md

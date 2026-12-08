@@ -1,0 +1,122 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+
+const navigation = [
+  { name: "Home", href: "/" },
+  { name: "Dashboard", href: "/dashboard" },
+  { name: "Warehouses", href: "/form/register" },
+];
+
+export default function Navbar() {
+  const pathname = usePathname();
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5"
+          aria-label="Stoduo Warehouse home"
+        >
+          <span className="text-lg font-bold tracking-tight text-slate-900">
+            Stoduo
+            <span className="ml-1 font-medium text-slate-500">Warehouse</span>
+          </span>
+        </Link>
+
+        <div className="hidden items-center gap-1 md:flex">
+          {navigation.map((item) => {
+            const isActive =
+              pathname === item.href ||
+              (item.href !== "/" && pathname.startsWith(item.href));
+
+            return (
+              <Link
+                key={item.name}
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? "bg-slate-100 text-slate-950"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                }`}
+              >
+                {item.name}
+              </Link>
+            );
+          })}
+        </div>
+
+        <div className="hidden items-center gap-3 md:flex">
+          <Link
+            href="/form/login"
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
+          >
+            Log in
+          </Link>
+        </div>
+
+        <button
+          type="button"
+          className="grid size-10 place-items-center rounded-lg border border-slate-200 text-slate-700 md:hidden"
+          onClick={() => setIsOpen((current) => !current)}
+          aria-expanded={isOpen}
+          aria-label="Toggle navigation menu"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="size-5"
+            aria-hidden="true"
+          >
+            {isOpen ? (
+              <path d="M6 6l12 12M18 6L6 18" />
+            ) : (
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            )}
+          </svg>
+        </button>
+      </nav>
+
+      {isOpen && (
+        <div className="border-t border-slate-100 bg-white px-4 py-3 md:hidden">
+          <div className="mx-auto flex max-w-7xl flex-col gap-1">
+            {navigation.map((item) => {
+              const isActive =
+                pathname === item.href ||
+                (item.href !== "/" && pathname.startsWith(item.href));
+
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  onClick={() => setIsOpen(false)}
+                  className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${
+                    isActive
+                      ? "bg-slate-100 text-slate-950"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                  }`}
+                >
+                  {item.name}
+                </Link>
+              );
+            })}
+            <Link
+              href="/form/login"
+              onClick={() => setIsOpen(false)}
+              className="mt-2 rounded-lg bg-slate-900 px-3 py-2.5 text-center text-sm font-semibold text-white"
+            >
+              Log in
+            </Link>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
