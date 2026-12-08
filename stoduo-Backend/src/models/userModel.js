@@ -1,70 +1,109 @@
 const Database_werehouse = require("../config/database");
 
-const getALLusers = async () => {
+const getAllUsers = async () => {
   const query = `
     SELECT id,name,username,is_active,created_at,updated_at FROM users
     ORDER BY id ASC
     `;
 
   const result = await Database_werehouse.query(query);
-  return result.row;
+  return result.rows;
 };
 
 const getUsersById = async (id) => {
-  const querry = `
-    SELECT id,name,username,is_active,created_at,update_at FROM users
+  const query = `
+    SELECT id,name,username,is_active,created_at,updated_at FROM users
     WHERE id = $1;
     `;
 
-  const result = await Database_werehouse(querry, [id]);
-  return result.row[0];
+  const result = await Database_werehouse.query(query, [id]);
+  return result.rows[0];
 };
 
 const getUsersByUsername = async (username) => {
-  const querry = `
+  const query = `
         SELECT * FROM users
         WHERE username = $1;
     `;
 
-  const result = await Database_werehouse(querry, [username]);
-  return result.row[0];
+  const result = await Database_werehouse.query(query, [username]);
+  return result.rows[0];
 };
 
 //bagian untuk menambah user
-const setCreateUser = async (userData) => {
-  const { name, username, password_hash } = userData;
-
-  const querry = `
+const setCreateUser = async (name, username, password_hash) => {
+  const query = `
         INSERT INTO users (name , username, password_hash)
-        VALUE ($1,$2,$3)
-        RETURNING id,name,username,is_actived,created _at, update_at
+        VALUES ($1,$2,$3)
+        RETURNING id,name,username,is_active,created_at,updated_at
     `;
 
-  const result = await Database_werehouse(querry, [
+  const result = await Database_werehouse.query(query, [
     name,
     username,
     password_hash,
   ]);
 
-  return result.row[0];
+  return result.rows[0];
+};
+
+const registerUser = async (name, username, password_hash) => {
+  const client = await Database_werehouse.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const roleResult = await client.query(
+      "SELECT id, name FROM roles WHERE name = $1 AND is_active = true",
+      ["Review"],
+    );
+    const defaultRole = roleResult.rows[0];
+
+    if (!defaultRole) {
+      const error = new Error("Default registration role is not configured");
+      error.code = "DEFAULT_ROLE_NOT_CONFIGURED";
+      throw error;
+    }
+
+    const userResult = await client.query(
+      `
+        INSERT INTO users (name, username, password_hash)
+        VALUES ($1, $2, $3)
+        RETURNING id, name, username, is_active, created_at, updated_at
+      `,
+      [name, username, password_hash],
+    );
+    const user = userResult.rows[0];
+
+    await client.query(
+      "INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2)",
+      [user.id, defaultRole.id],
+    );
+
+    await client.query("COMMIT");
+    return { ...user, role: defaultRole.name };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };
 
 //bagian untuk mengubah data user
 
-const setUpdateUser = async (id, userData) => {
-  const [name, username] = userData;
-
-  const querry = `
+const setUpdateUser = async (id, name, username) => {
+  const query = `
     UPDATE users 
     SET name = $1,
         username  = $2,
-        update_at = CURRENT_TIMESTAMP
+        updated_at = CURRENT_TIMESTAMP
     WHERE id = $3
-    RETURNING id,name,username,is_active,created_at,update_at
+    RETURNING id,name,username,is_active,created_at,updated_at
   `;
 
-  const result = await Database_werehouse(querry, [name, username, id]);
-  return result.row[0];
+  const result = await Database_werehouse.query(query, [name, username, id]);
+  return result.rows[0];
 };
 
 //menghapus atau menonaktifkan user
@@ -77,15 +116,16 @@ const deactivateUser = async (id) => {
         RETURNING id, name, username, is_active
     `;
 
-  const result = await db.query(query, [id]);
+  const result = await Database_werehouse.query(query, [id]);
   return result.rows[0];
 };
 
 module.exports = {
-  getALLusers,
+  getAllUsers,
   getUsersById,
   getUsersByUsername,
   setCreateUser,
+  registerUser,
   setUpdateUser,
   deactivateUser,
 };

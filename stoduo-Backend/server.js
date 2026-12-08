@@ -2,7 +2,7 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
-const db = require("./src/config/database");
+const Database_werehouse = require("./src/config/database");
 
 // Import Error Middleware
 const errorMiddleware = require("./src/middleware/errorMiddleware");
@@ -38,7 +38,7 @@ app.get("/", (req, res) => {
 // Endpoint pengecekan koneksi database
 app.get("/api/health", async (req, res, next) => {
   try {
-    const result = await db.query("SELECT NOW()");
+    const result = await Database_werehouse.query("SELECT NOW()");
 
     res.status(200).json({
       message: "Server dan database berjalan dengan baik",

@@ -131,7 +131,7 @@ const updateUser = async (req, res) => {
       });
     }
 
-    const user = await userModel.getUsersByUsername(id);
+    const user = await userModel.getUsersById(id);
 
     if (!user) {
       return res.status(404).json({

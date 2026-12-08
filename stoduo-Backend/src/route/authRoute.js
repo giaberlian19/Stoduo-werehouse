@@ -3,6 +3,9 @@ const router = express.Router();
 
 const authController = require("../controllers/AuthController");
 
+// Endpoint registrasi
+router.post("/register", authController.register);
+
 // Endpoint login
 router.post("/login", authController.login);
 
