@@ -204,10 +204,9 @@ export default function Home() {
           >
             <motion.p
               variants={fadeUp}
-              className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/70 px-4 py-2 text-[12px] font-bold uppercase tracking-[0.22em] text-blue-900 shadow-sm backdrop-blur"
+              className="inline-flex items-center gap-2  px-4 py-2 text-[12px] font-bold uppercase tracking-[0.22em] text-blue-900 shadow-sm "
             >
-              <span className="size-2 rounded-full bg-blue-700" />
-              Stoduo Warehouse
+              <h1>Stoduo Warehouse</h1>
             </motion.p>
 
             <motion.h1
@@ -849,7 +848,7 @@ export default function Home() {
           </div>
         </motion.div>
       </section>
-      <Footer />
+      <footer />
     </div>
   );
 }
