@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import FooterVisibility from "@/components/footer-visibility";
 import NavbarVisibility from "@/components/navbar-visibility";
+import AuthGuard from "@/components/authGuard";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -22,6 +23,7 @@ export const metadata: Metadata = {
   description: "Warehouse Management System",
 };
 
+// Kerangka bersama semua halaman; guard, navigasi, dan footer ditempatkan di sini.
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -31,7 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <NavbarVisibility />
 
-        <main className="flex-1">{children}</main>
+        <main className="flex-1">
+          <AuthGuard>{children}</AuthGuard>
+        </main>
         <FooterVisibility />
       </body>
     </html>

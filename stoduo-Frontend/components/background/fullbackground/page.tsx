@@ -1,3 +1,4 @@
+// Latar dekoratif layar penuh yang dipakai bersama oleh formulir akun.
 export default function FullBackground() {
   return (
     <div

@@ -1,11 +1,13 @@
 import Link from "next/link";
 
+// Tautan footer merangkum rute utama dan tindakan akun.
 const links = [
   { label: "Home", href: "/" },
   { label: "Dashboard", href: "/dashboard" },
   { label: "Warehouses", href: "/form/register" },
 ];
 
+// Footer bersama berisi navigasi, tautan akun, dan deskripsi aplikasi.
 export default function Footer() {
   return (
     <footer className="bg-blue-950 text-blue-100">

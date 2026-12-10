@@ -6,6 +6,7 @@ import { motion, useReducedMotion, type Variants } from "motion/react";
 import jumbotron from "@/public/img/bgjumbotron.jpg";
 import Footer from "@/components/footer";
 
+// Data statis untuk bagian fitur, alur kerja, dan ringkasan di halaman utama.
 const features = [
   {
     title: "Pantau stok real-time",
@@ -144,7 +145,9 @@ const highlights = [
   "Tim kerja lebih sinkron",
 ];
 
+// Halaman publik yang memperkenalkan fitur dan alur kerja gudang Stoduo.
 export default function Home() {
+  // Hormati preferensi pengurangan gerakan agar animasi tidak mengganggu pengguna.
   const reduceMotion = useReducedMotion();
 
   const fadeUp: Variants = {
@@ -206,7 +209,7 @@ export default function Home() {
               variants={fadeUp}
               className="inline-flex items-center gap-2  px-4 py-2 text-[12px] font-bold uppercase tracking-[0.22em] text-blue-900 shadow-sm "
             >
-              <h1>Stoduo Warehouse</h1>
+              <span>Stoduo Warehouse</span>
             </motion.p>
 
             <motion.h1

@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   description: "Login ke Stoduo Warehouse",
 };
 
+// Titik masuk rute login beserta metadata khusus halaman.
 export default function LoginPage() {
   return <FormLogin />;
 }

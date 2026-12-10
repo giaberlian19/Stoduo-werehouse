@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import Footer from "@/components/footer";
 
+// Menyembunyikan footer pada halaman login dan pendaftaran.
 export default function FooterVisibility() {
   const pathname = usePathname();
 

@@ -1,39 +1,43 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  getIsAuthenticated,
+  getServerAuthenticationSnapshot,
+  subscribeToAuth,
+} from "@/lib/auth";
 
-function subscribeToToken(callback: () => void) {
-  window.addEventListener("storage", callback);
-  return () => window.removeEventListener("storage", callback);
-}
-
-function getTokenSnapshot() {
-  return Boolean(localStorage.getItem("token"));
-}
-
-function getServerTokenSnapshot() {
-  return false;
-}
-
+// Membuka halaman akun publik dan membatasi rute lain jika token belum tersedia.
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const authenticated = useSyncExternalStore(
-    subscribeToToken,
-    getTokenSnapshot,
-    getServerTokenSnapshot,
+    subscribeToAuth,
+    getIsAuthenticated,
+    getServerAuthenticationSnapshot,
   );
+  // Home dan halaman akun tetap publik; halaman lain perlu token login.
+  const isPublicRoute =
+    pathname === "/" ||
+    pathname === "/form/login" ||
+    pathname === "/form/register";
+  const requiresAuthentication = !isPublicRoute && !authenticated;
 
   useEffect(() => {
-    if (!getTokenSnapshot()) {
-      router.replace("/form/login");
+    if (requiresAuthentication) {
+      // Lindungi akses langsung dengan mengembalikan pengunjung ke Home.
+      router.replace("/");
     }
-  }, [router]);
+  }, [requiresAuthentication, router]);
 
-  if (!authenticated) {
+  if (requiresAuthentication) {
     return (
-      <div className="min-h-screen bg-[#0b1120] flex items-center justify-center text-white">
-        Checking authentication...
+      <div
+        role="alert"
+        className="mx-auto max-w-7xl px-4 py-10 text-center text-sm font-medium text-slate-700 sm:px-6 lg:px-8"
+      >
+        Anda perlu login terlebih dahulu.
       </div>
     );
   }

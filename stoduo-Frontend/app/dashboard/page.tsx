@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   description: "Dashboard Stoduo Warehouse",
 };
 
+// Tampilan awal dashboard yang hanya ditampilkan setelah melewati auth guard.
 export default function DashboardPage() {
   return (
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

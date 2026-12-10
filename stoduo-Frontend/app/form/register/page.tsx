@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
+import FormRegister from "@/components/form/register/page";
 
 export const metadata: Metadata = {
-  title: "Warehouses | Stoduo Warehouse",
-  description: "Manajemen gudang Stoduo Warehouse",
+  title: "Daftar | Stoduo Warehouse",
+  description: "Buat akun Stoduo Warehouse",
 };
 
-export default function WarehousesPage() {
-  return (
-    <div>
-      <h1>Warehouses</h1>
-    </div>
-  );
+// Titik masuk rute pendaftaran akun beserta metadata khusus halaman.
+export default function RegisterPage() {
+  return <FormRegister />;
 }

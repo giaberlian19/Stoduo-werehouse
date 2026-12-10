@@ -1,18 +1,59 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
+import {
+  getIsAuthenticated,
+  getServerAuthenticationSnapshot,
+  notifyAuthChange,
+  subscribeToAuth,
+} from "@/lib/auth";
+import ErrorCode from "@/components/ErrorCode";
 
+// Tujuan navigasi yang dipakai bersama oleh menu desktop dan seluler.
 const navigation = [
   { name: "Home", href: "/" },
   { name: "Dashboard", href: "/dashboard" },
-  { name: "Warehouses", href: "/form/register" },
+  { name: "Warehouses", href: "/werehouse" },
+  { name: "account", href: "/account" },
 ];
 
+// Navigasi responsif dengan menu masuk dan keluar sesuai status login.
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const isAuthenticated = useSyncExternalStore(
+    subscribeToAuth,
+    getIsAuthenticated,
+    getServerAuthenticationSnapshot,
+  );
   const [isOpen, setIsOpen] = useState(false);
+  const [isLoginRequiredOpen, setIsLoginRequiredOpen] = useState(false);
+  const [logoutMessage, setLogoutMessage] = useState("");
+
+  // Logout lokal: hapus token, perbarui guard, lalu kembali ke Home.
+  function handleLogout() {
+    localStorage.removeItem("token");
+    notifyAuthChange();
+    setIsLoginRequiredOpen(false);
+    setLogoutMessage("Anda berhasil logout.");
+    setIsOpen(false);
+    router.replace("/");
+  }
+
+  // Tautan selain Home meminta login terlebih dahulu jika token belum tersedia.
+  function handleRestrictedNavigation(
+    event: React.MouseEvent<HTMLAnchorElement>,
+  ) {
+    if (!isAuthenticated) {
+      event.preventDefault();
+      setIsLoginRequiredOpen(true);
+      return;
+    }
+
+    setIsLoginRequiredOpen(false);
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/95 backdrop-blur">
@@ -38,6 +79,13 @@ export default function Navbar() {
               <Link
                 key={item.name}
                 href={item.href}
+                onClick={(event) => {
+                  if (item.href !== "/") {
+                    handleRestrictedNavigation(event);
+                  } else {
+                    setIsLoginRequiredOpen(false);
+                  }
+                }}
                 aria-current={isActive ? "page" : undefined}
                 className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
                   isActive
@@ -52,12 +100,22 @@ export default function Navbar() {
         </div>
 
         <div className="hidden items-center gap-3 md:flex">
-          <Link
-            href="/form/login"
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
-          >
-            Log in
-          </Link>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
+            >
+              Log out
+            </button>
+          ) : (
+            <Link
+              href="/form/login"
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50"
+            >
+              Log in
+            </Link>
+          )}
         </div>
 
         <button
@@ -84,6 +142,20 @@ export default function Navbar() {
         </button>
       </nav>
 
+      <ErrorCode
+        isOpen={isLoginRequiredOpen}
+        onClose={() => setIsLoginRequiredOpen(false)}
+      />
+
+      {logoutMessage && (
+        <p
+          role="status"
+          className="mx-auto max-w-7xl px-4 pb-3 text-sm font-medium text-emerald-700 sm:px-6 lg:px-8"
+        >
+          {logoutMessage}
+        </p>
+      )}
+
       {isOpen && (
         <div className="border-t border-slate-100 bg-white px-4 py-3 md:hidden">
           <div className="mx-auto flex max-w-7xl flex-col gap-1">
@@ -96,7 +168,14 @@ export default function Navbar() {
                 <Link
                   key={item.name}
                   href={item.href}
-                  onClick={() => setIsOpen(false)}
+                  onClick={(event) => {
+                    if (item.href !== "/") {
+                      handleRestrictedNavigation(event);
+                    } else {
+                      setIsLoginRequiredOpen(false);
+                    }
+                    setIsOpen(false);
+                  }}
                   className={`rounded-lg px-3 py-2.5 text-sm font-semibold ${
                     isActive
                       ? "bg-slate-100 text-slate-950"
@@ -107,13 +186,23 @@ export default function Navbar() {
                 </Link>
               );
             })}
-            <Link
-              href="/form/login"
-              onClick={() => setIsOpen(false)}
-              className="mt-2 rounded-lg bg-slate-900 px-3 py-2.5 text-center text-sm font-semibold text-white"
-            >
-              Log in
-            </Link>
+            {isAuthenticated ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="mt-2 rounded-lg bg-slate-900 px-3 py-2.5 text-center text-sm font-semibold text-white"
+              >
+                Log out
+              </button>
+            ) : (
+              <Link
+                href="/form/login"
+                onClick={() => setIsOpen(false)}
+                className="mt-2 rounded-lg bg-slate-900 px-3 py-2.5 text-center text-sm font-semibold text-white"
+              >
+                Log in
+              </Link>
+            )}
           </div>
         </div>
       )}
