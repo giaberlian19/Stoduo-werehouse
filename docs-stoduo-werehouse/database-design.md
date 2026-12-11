@@ -267,8 +267,8 @@ audit yang menyimpan data sebelum dan/atau sesudah aksi.
 2. Saldo stok, batas minimum, dan kapasitas tidak boleh negatif.
 3. Jumlah transaksi harus lebih besar dari nol.
 4. Stok keluar tidak boleh melebihi saldo pada gudang yang dipilih.
-5. Barang atau gudang tanpa referensi dapat dihapus. Jika sudah memiliki saldo
-   atau riwayat, barang/gudang dinonaktifkan, bukan dihapus permanen.
+5. Barang atau gudang tanpa referensi dapat dihapus. Penghapusan barang yang
+   masih memiliki saldo atau riwayat ditolak agar relasi dan data historis tetap utuh.
 6. Saldo awal disimpan di `warehouse_stocks.quantity` dan tidak menjadi
    transaksi masuk tersendiri pada versi awal.
 7. Kapasitas gudang tidak digunakan untuk menghitung pemakaian atau membatasi

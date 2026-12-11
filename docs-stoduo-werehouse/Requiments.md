@@ -55,8 +55,8 @@ tidak dapat mengubah data.
 - Admin dan Staff dapat melihat, mencari, menambahkan, mengubah, dan menghapus
   data barang.
 - Review hanya dapat melihat data barang.
-- Barang yang sudah memiliki saldo atau riwayat tidak dihapus permanen; barang
-  dinonaktifkan agar riwayat tetap utuh.
+- Barang hanya dapat dihapus jika belum memiliki saldo atau riwayat. Penghapusan
+  barang yang masih direferensikan ditolak agar riwayat tetap utuh.
 
 ### 4.3 Data Gudang
 

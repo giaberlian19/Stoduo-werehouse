@@ -50,8 +50,8 @@ flowchart TD
    kapasitas.
 5. Admin memasukkan barang ke saldo gudang tertentu dan menetapkan saldo awal
    serta batas minimum untuk setiap pasangan barang-gudang.
-6. Barang yang telah memiliki saldo atau riwayat dinonaktifkan, bukan dihapus
-   permanen.
+6. Barang hanya dapat dihapus jika belum memiliki saldo atau riwayat. Penghapusan
+   barang yang masih direferensikan ditolak agar data historis tetap utuh.
 
 ## Pencatatan Stok Masuk dan Keluar
 

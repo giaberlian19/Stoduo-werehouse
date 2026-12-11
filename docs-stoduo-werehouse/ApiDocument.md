@@ -98,6 +98,7 @@ ada rincian tambahan.
 
 | Method | Endpoint | Keterangan | Akses |
 |---|---|---|---|
+| POST | `/api/v1/auth/register` | Mendaftarkan akun baru dengan role `Review` | Publik |
 | POST | `/api/v1/auth/login` | Masuk dan memperoleh access token | Publik |
 | GET | `/api/v1/auth/me` | Melihat profil dan role pengguna aktif | Semua role |
 | GET | `/api/v1/users` | Melihat daftar akun | Admin |
@@ -193,7 +194,7 @@ riwayat stok tetap utuh.
 | POST | `/api/v1/products` | Membuat barang; Admin dan Staff |
 | GET | `/api/v1/products/{productId}` | Detail barang; Admin, Staff, dan Review |
 | PATCH | `/api/v1/products/{productId}` | Mengubah data; Admin dan Staff |
-| DELETE | `/api/v1/products/{productId}` | Menghapus atau menonaktifkan barang; Admin dan Staff |
+| DELETE | `/api/v1/products/{productId}` | Menghapus barang yang belum direferensikan; Admin |
 
 Request `POST /api/v1/products`:
 
@@ -206,11 +207,9 @@ Request `POST /api/v1/products`:
 }
 ```
 
-Kode barang harus unik. Barang yang sudah memiliki saldo atau riwayat transaksi
-dinonaktifkan dengan `isActive: false`, bukan dihapus permanen.
-
-`DELETE` hanya menghapus permanen barang yang belum dipakai pada saldo atau
-transaksi. Jika masih memiliki referensi, barang dinonaktifkan.
+Kode barang harus unik. `DELETE` hanya menghapus permanen barang yang belum
+memiliki referensi saldo atau transaksi. Jika masih memiliki referensi,
+permintaan ditolak dengan konflik (`409`) agar data stok dan riwayat tetap utuh.
 
 ### Stok per Gudang
 
