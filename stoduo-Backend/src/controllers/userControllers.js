@@ -162,6 +162,59 @@ const updateUser = async (req, res) => {
   }
 };
 
+// Mengganti role pengguna; setiap akun harus memiliki minimal satu role aktif.
+const updateUserRoles = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { role_ids } = req.body || {};
+
+    if (
+      !Array.isArray(role_ids) ||
+      role_ids.length === 0 ||
+      role_ids.some(
+        (roleId) => !Number.isInteger(Number(roleId)) || Number(roleId) <= 0,
+      )
+    ) {
+      return res.status(400).json({
+        message: "Pilih minimal satu role yang valid",
+      });
+    }
+
+    const user = await userModel.getUsersById(id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: "Pengguna tidak ditemukan",
+      });
+    }
+
+    const roleIds = [...new Set(role_ids.map(Number))];
+    const roles = await Promise.all(
+      roleIds.map((roleId) => roleModel.getRoleById(roleId)),
+    );
+
+    if (roles.some((role) => !role || !role.is_active)) {
+      return res.status(400).json({
+        message: "Semua role harus tersedia dan aktif",
+      });
+    }
+
+    await userRoleModel.setRolesByUserId(id, roleIds);
+    const updatedRoles = await userRoleModel.getRolesByUserId(id);
+
+    return res.status(200).json({
+      message: "Role pengguna berhasil diperbarui",
+      data: updatedRoles,
+    });
+  } catch (error) {
+    console.error("Update user roles error:", error);
+
+    return res.status(500).json({
+      message: "Gagal memperbarui role pengguna",
+    });
+  }
+};
+
 // Menonaktifkan pengguna
 const deactivateUser = async (req, res) => {
   try {
@@ -194,5 +247,6 @@ module.exports = {
   getUserById,
   createUser,
   updateUser,
+  updateUserRoles,
   deactivateUser,
 };

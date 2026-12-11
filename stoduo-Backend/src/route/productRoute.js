@@ -38,6 +38,14 @@ router.put(
   productController.updateProduct,
 );
 
+// Menghapus produk yang tidak memiliki referensi stok
+router.delete(
+  "/:id",
+  verifyToken,
+  authorizeRole("Admin"),
+  productController.deleteProduct,
+);
+
 // Menonaktifkan produk
 router.patch(
   "/:id/deactivate",

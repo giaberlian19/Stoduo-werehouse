@@ -99,6 +99,20 @@ const deactivateProduct = async (id) => {
   return result.rows[0];
 };
 
+// Menghapus produk; constraint database mencegah penghapusan jika masih direferensikan.
+const deleteProduct = async (id) => {
+  const result = await Database_werehouse.query(
+    `
+        DELETE FROM products
+        WHERE id = $1
+        RETURNING *
+    `,
+    [id],
+  );
+
+  return result.rows[0];
+};
+
 module.exports = {
   getAllProducts,
   getProductById,
@@ -106,4 +120,5 @@ module.exports = {
   createProduct,
   updateProduct,
   deactivateProduct,
+  deleteProduct,
 };

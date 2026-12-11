@@ -73,14 +73,14 @@ const createWarehouse = async (req, res) => {
       });
     }
 
-    const newWarehouse = await warehouseModel.createWarehouse(
+    const newWarehouse = await warehouseModel.createWarehouse({
       code,
       name,
       capacity,
       capacity_unit,
-      location || null,
-      description || null,
-    );
+      location: location || null,
+      description: description || null,
+    });
 
     return res.status(201).json({
       message: "Gudang berhasil dibuat",
@@ -131,15 +131,14 @@ const updateWarehouse = async (req, res) => {
       });
     }
 
-    const updatedWarehouse = await warehouseModel.updateWarehouse(
-      id,
+    const updatedWarehouse = await warehouseModel.updateWarehouse(id, {
       code,
       name,
       capacity,
       capacity_unit,
-      location || null,
-      description || null,
-    );
+      location: location || null,
+      description: description || null,
+    });
 
     return res.status(200).json({
       message: "Data gudang berhasil diperbarui",

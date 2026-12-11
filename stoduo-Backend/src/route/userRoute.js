@@ -38,6 +38,14 @@ router.put(
   userController.updateUser,
 );
 
+// Mengganti role pengguna
+router.put(
+  "/:id/roles",
+  verifyToken,
+  authorizeRole("Admin"),
+  userController.updateUserRoles,
+);
+
 // Menonaktifkan pengguna
 router.patch(
   "/:id/deactivate",

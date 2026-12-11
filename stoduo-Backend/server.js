@@ -1,3 +1,4 @@
+// Titik masuk API: menyiapkan middleware, mendaftarkan rute, lalu menjalankan Express.
 require("dotenv").config();
 
 const express = require("express");

@@ -66,12 +66,12 @@ const createProduct = async (req, res) => {
     }
 
     // Membuat produk
-    const newProduct = await productModel.createProduct(
+    const newProduct = await productModel.createProduct({
       code,
       name,
       unit,
-      description || null,
-    );
+      description: description || null,
+    });
 
     return res.status(201).json({
       message: "Produk berhasil dibuat",
@@ -117,13 +117,12 @@ const updateProduct = async (req, res) => {
       });
     }
 
-    const updatedProduct = await productModel.updateProduct(
-      id,
+    const updatedProduct = await productModel.updateProduct(id, {
       code,
       name,
       unit,
-      description || null,
-    );
+      description: description || null,
+    });
 
     return res.status(200).json({
       message: "Data produk berhasil diperbarui",
@@ -165,10 +164,47 @@ const deactivateProduct = async (req, res) => {
   }
 };
 
+// Menghapus produk; relasi stok yang masih ada akan ditolak oleh database.
+const deleteProduct = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const deletedProduct = await productModel.deleteProduct(id);
+
+    if (!deletedProduct) {
+      return res.status(404).json({
+        message: "Produk tidak ditemukan",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Produk berhasil dihapus",
+    });
+  } catch (error) {
+    console.error("Delete product error:", error);
+
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "23503"
+    ) {
+      return res.status(409).json({
+        message:
+          "Produk tidak dapat dihapus karena masih terhubung dengan stok gudang.",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Gagal menghapus produk",
+    });
+  }
+};
+
 module.exports = {
   getAllProducts,
   getProductById,
   createProduct,
   updateProduct,
   deactivateProduct,
+  deleteProduct,
 };

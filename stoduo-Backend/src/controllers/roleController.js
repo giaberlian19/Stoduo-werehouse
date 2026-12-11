@@ -64,7 +64,10 @@ const createRole = async (req, res) => {
       });
     }
 
-    const newRole = await roleModel.createRole(name, description || null);
+    const newRole = await roleModel.createRole({
+      name,
+      description: description || null,
+    });
 
     return res.status(201).json({
       message: "Role berhasil dibuat",
@@ -107,11 +110,10 @@ const updateRole = async (req, res) => {
       });
     }
 
-    const updatedRole = await roleModel.updateRole(
-      id,
+    const updatedRole = await roleModel.updateRole(id, {
       name,
-      description || null,
-    );
+      description: description || null,
+    });
 
     return res.status(200).json({
       message: "Role berhasil diperbarui",

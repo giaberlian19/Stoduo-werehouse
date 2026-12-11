@@ -1,6 +1,7 @@
 const { Pool } = require("pg");
 require("dotenv").config();
 
+// Pool koneksi PostgreSQL bersama yang dikonfigurasi melalui environment backend.
 const db = new Pool({
   host: process.env.DB_HOST,
   port: process.env.DB_PORT,
@@ -9,6 +10,7 @@ const db = new Pool({
   password: process.env.DB_PASSWORD,
 });
 
+// Memeriksa koneksi saat server mulai, lalu melepas koneksi pemeriksaan.
 db.connect()
   .then((client) => {
     console.log("Koneksi ke database berhasil!");

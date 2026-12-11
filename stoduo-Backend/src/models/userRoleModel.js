@@ -46,8 +46,33 @@ const removeRole = async (userId, roleId) => {
   return result.rows[0];
 };
 
+// Mengganti seluruh role pengguna secara atomik.
+const setRolesByUserId = async (userId, roleIds) => {
+  const client = await Database_werehouse.connect();
+
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM user_roles WHERE user_id = $1", [userId]);
+    await client.query(
+      `
+        INSERT INTO user_roles (user_id, role_id)
+        SELECT $1, selected_role.role_id
+        FROM unnest($2::integer[]) AS selected_role(role_id)
+      `,
+      [userId, roleIds],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 module.exports = {
   getRolesByUserId,
   assignRole,
   removeRole,
+  setRolesByUserId,
 };
