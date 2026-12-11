@@ -19,6 +19,12 @@ const navigation = [
   { name: "account", href: "/account" },
 ];
 
+const warehouseNavigation = [
+  { name: "Isi Produk", href: "/werehouse/products" },
+  { name: "Gudang", href: "/werehouse/gudang" },
+  { name: "Transaction", href: "/werehouse/transactions" },
+];
+
 // Navigasi responsif dengan menu masuk dan keluar sesuai status login.
 export default function Navbar() {
   const pathname = usePathname();
@@ -29,6 +35,7 @@ export default function Navbar() {
     getServerAuthenticationSnapshot,
   );
   const [isOpen, setIsOpen] = useState(false);
+  const [isWarehouseMenuOpen, setIsWarehouseMenuOpen] = useState(false);
   const [isLoginRequiredOpen, setIsLoginRequiredOpen] = useState(false);
   const [logoutMessage, setLogoutMessage] = useState("");
 
@@ -74,6 +81,76 @@ export default function Navbar() {
             const isActive =
               pathname === item.href ||
               (item.href !== "/" && pathname.startsWith(item.href));
+
+            if (item.href === "/werehouse") {
+              return (
+                <div key={item.name} className="relative flex items-center">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setIsWarehouseMenuOpen((current) => !current)
+                    }
+                    aria-expanded={isWarehouseMenuOpen}
+                    aria-controls="warehouse-menu"
+                    className={`flex items-center gap-1 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${
+                      isActive
+                        ? "bg-slate-100 text-slate-950"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                    }`}
+                  >
+                    {item.name}
+                    <svg
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                      className={`size-4 transition-transform ${
+                        isWarehouseMenuOpen ? "rotate-180" : ""
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </button>
+                  {isWarehouseMenuOpen && (
+                    <div
+                      id="warehouse-menu"
+                      className="absolute left-0 top-full z-50 w-52 rounded-b-xl border border-t-0 border-slate-200 bg-white p-1.5 shadow-lg"
+                    >
+                      <Link
+                        href={item.href}
+                        onClick={(event) => {
+                          handleRestrictedNavigation(event);
+                          setIsWarehouseMenuOpen(false);
+                        }}
+                        aria-current={pathname === item.href ? "page" : undefined}
+                        className="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                      >
+                        Ringkasan Gudang
+                      </Link>
+                      {warehouseNavigation.map((warehouseItem) => (
+                        <Link
+                          key={warehouseItem.href}
+                          href={warehouseItem.href}
+                          onClick={(event) => {
+                            handleRestrictedNavigation(event);
+                            setIsWarehouseMenuOpen(false);
+                          }}
+                          aria-current={
+                            pathname === warehouseItem.href ? "page" : undefined
+                          }
+                          className="block rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                        >
+                          {warehouseItem.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            }
 
             return (
               <Link
@@ -163,6 +240,82 @@ export default function Navbar() {
               const isActive =
                 pathname === item.href ||
                 (item.href !== "/" && pathname.startsWith(item.href));
+
+              if (item.href === "/werehouse") {
+                return (
+                  <div key={item.name}>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setIsWarehouseMenuOpen((current) => !current)
+                      }
+                      aria-expanded={isWarehouseMenuOpen}
+                      aria-controls="warehouse-menu-mobile"
+                      className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-semibold ${
+                        isActive
+                          ? "bg-slate-100 text-slate-950"
+                          : "text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                      }`}
+                    >
+                      {item.name}
+                        <svg
+                          viewBox="0 0 20 20"
+                          fill="currentColor"
+                          className={`size-4 transition-transform ${
+                            isWarehouseMenuOpen ? "rotate-180" : ""
+                          }`}
+                          aria-hidden="true"
+                        >
+                          <path
+                            fillRule="evenodd"
+                            d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                    </button>
+                    {isWarehouseMenuOpen && (
+                      <div
+                        id="warehouse-menu-mobile"
+                        className="flex flex-col gap-1 rounded-b-lg border border-t-0 border-slate-200 bg-slate-50 p-1.5"
+                      >
+                        <Link
+                          href={item.href}
+                          onClick={(event) => {
+                            handleRestrictedNavigation(event);
+                            setIsWarehouseMenuOpen(false);
+                            setIsOpen(false);
+                          }}
+                          aria-current={
+                            pathname === item.href ? "page" : undefined
+                          }
+                          className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-white hover:text-slate-950"
+                        >
+                          Ringkasan Gudang
+                        </Link>
+                        {warehouseNavigation.map((warehouseItem) => (
+                          <Link
+                            key={warehouseItem.href}
+                            href={warehouseItem.href}
+                            onClick={(event) => {
+                              handleRestrictedNavigation(event);
+                              setIsWarehouseMenuOpen(false);
+                              setIsOpen(false);
+                            }}
+                            aria-current={
+                              pathname === warehouseItem.href
+                                ? "page"
+                                : undefined
+                            }
+                            className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-950"
+                          >
+                            {warehouseItem.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
 
               return (
                 <Link
