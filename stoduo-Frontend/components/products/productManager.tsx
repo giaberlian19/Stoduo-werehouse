@@ -65,8 +65,8 @@ async function fetchProducts() {
 /**
  * Mengelola katalog produk melalui API:
  * GET /products, POST /products, PUT /products/:id, dan
- * PATCH /products/:id/deactivate.
- * Penonaktifan mempertahankan riwayat; backend membatasi perubahan ke Admin.
+ * DELETE /products/:id.
+ * Produk yang masih terhubung ke stok gudang tidak dapat dihapus.
  */
 export default function ProductManager() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -75,7 +75,7 @@ export default function ProductManager() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [deactivatingProductId, setDeactivatingProductId] = useState<
+  const [deletingProductId, setDeletingProductId] = useState<
     number | string | null
   >(null);
   const [errorMessage, setErrorMessage] = useState("");
@@ -186,35 +186,34 @@ export default function ProductManager() {
     }
   }
 
-  async function deactivateProduct(product: Product) {
+  async function deleteProduct(product: Product) {
     const confirmed = window.confirm(
-      `Nonaktifkan produk "${product.name}"? Data dan riwayatnya tetap tersimpan.`,
+      `Hapus produk "${product.name}" secara permanen? Produk yang sudah terkait dengan stok gudang tidak dapat dihapus.`,
     );
 
     if (!confirmed) {
       return;
     }
 
-    setDeactivatingProductId(product.id);
+    setDeletingProductId(product.id);
     setErrorMessage("");
     setSuccessMessage("");
 
     try {
-      // API menonaktifkan produk agar relasi stok dan riwayat tetap tersimpan.
       await apiRequest<ApiResponse<unknown>>(
-        `/products/${product.id}/deactivate`,
+        `/products/${product.id}`,
         {
-          method: "PATCH",
+          method: "DELETE",
           token: getToken(),
         },
       );
 
-      setSuccessMessage("Produk berhasil dinonaktifkan.");
+      setSuccessMessage("Produk berhasil dihapus.");
       await loadProducts();
     } catch (error) {
       setErrorMessage(getErrorMessage(error));
     } finally {
-      setDeactivatingProductId(null);
+      setDeletingProductId(null);
     }
   }
 
@@ -230,7 +229,7 @@ export default function ProductManager() {
             Tambah, ubah, dan kelola data produk warehouse.
           </p>
           <p className="mt-1 text-xs text-slate-500">
-            Hak tambah, ubah, dan nonaktifkan produk hanya tersedia untuk Admin.
+            Hak tambah, ubah, dan hapus produk hanya tersedia untuk Admin.
           </p>
         </div>
         <button
@@ -440,29 +439,25 @@ export default function ProductManager() {
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-5 py-4 text-right">
-                      {product.is_active ? (
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => openEditForm(product)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                          >
-                            Ubah
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void deactivateProduct(product)}
-                            disabled={deactivatingProductId !== null}
-                            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {deactivatingProductId === product.id
-                              ? "Memproses..."
-                              : "Nonaktifkan"}
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-slate-400">Tidak ada aksi</span>
-                      )}
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditForm(product)}
+                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          Ubah
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteProduct(product)}
+                          disabled={deletingProductId !== null}
+                          className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {deletingProductId === product.id
+                            ? "Menghapus..."
+                            : "Hapus"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))
