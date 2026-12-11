@@ -30,7 +30,7 @@ export default function FormRegister() {
     setIsSubmitting(true);
 
     try {
-      const response = await apiRequest("/auth/register", {
+      const response = await apiRequest<{ message?: unknown }>("/auth/register", {
         method: "POST",
         body: { name: name.trim(), username: username.trim(), password },
       });

@@ -8,7 +8,10 @@ type ApiOptions = {
 };
 
 // Mengirim permintaan ke backend dan mengembalikan respons dalam format JSON.
-export async function apiRequest(endpoint: string, options: ApiOptions = {}) {
+export async function apiRequest<T = unknown>(
+  endpoint: string,
+  options: ApiOptions = {},
+): Promise<T> {
   const { method = "GET", body, token } = options;
 
   const requestOptions: RequestInit = {
@@ -27,11 +30,18 @@ export async function apiRequest(endpoint: string, options: ApiOptions = {}) {
 
   const response = await fetch(`${API_URL}${endpoint}`, requestOptions);
 
-  const data = await response.json();
+  const data: unknown = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message || "Terjadi kesalahan pada API");
+    const message =
+      typeof data === "object" &&
+      data !== null &&
+      "message" in data &&
+      typeof data.message === "string"
+        ? data.message
+        : "Terjadi kesalahan pada API";
+    throw new Error(message);
   }
 
-  return data;
+  return data as T;
 }

@@ -23,7 +23,7 @@ export default function FormLogin() {
     setIsSubmitting(true);
 
     try {
-      const response = await apiRequest("/auth/login", {
+      const response = await apiRequest<{ token?: unknown }>("/auth/login", {
         method: "POST",
         body: { username: username.trim(), password },
       });
